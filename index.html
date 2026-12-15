@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DNS Lab · Interactive simulator</title><link rel="stylesheet" href="style.css"></head>
+<body><header><strong><i class="brand" data-i="layers"></i>DNS Lab</strong><nav><button class="active" data-i="network" id="sim">Simulator</button><button data-i="book" id="records">DNS records</button><button id="glossaryTab" data-i="terms" aria-controls="glossary">Glossary</button></nav><a href="https://www.ibm.com/think/topics/dns" target="_blank" rel="noopener">IBM Think article <i data-i="external"></i></a></header>
+<main><section id="map">
+<div class="maptitle"><h1>DNS resolution</h1><span id="status">Ready</span></div>
+<div id="caption"></div><div id="scene"><svg id="lines"></svg><div id="packet"></div></div>
+<div class="legend"><span>Query</span><span>Response</span><span>Web traffic</span></div>
+<div class="zoom"><button data-i="minus" title="Zoom out" id="out"></button><button data-i="plus" title="Zoom in" id="zin"></button><button data-i="fit" title="Restore layout" id="fit"></button></div>
+</section>
+<aside><section><h2 data-i="settings">Lookup settings</h2>
+<label for="domain">Domain name</label><div class="field" data-i="globe"><input id="domain" value="www.example.com" spellcheck="false"></div>
+<label for="type">Record type</label><select id="type"></select>
+<div class="row"><label for="cache">Resolver cache <small>Use a saved answer</small></label><input type="checkbox" id="cache"></div>
+<button id="advanced" data-i="plus">Advanced settings</button>
+<div hidden id="extra"><label for="scenario">Server response</label><select id="scenario"><option>Normal</option><option>Domain missing (NXDOMAIN)</option><option>Resolver failure (SERVFAIL)</option></select><label for="address">A record address</label><input id="address" value="192.0.2.1"></div>
+</section><section id="story" aria-live="polite"></section></aside></main>
+<footer><div class="controls"><button id="reset" title="Restart" data-i="reset"></button><button id="prev" title="Previous step" data-i="prev"></button><button id="play" title="Play"></button><button id="next" title="Next step" data-i="next"></button></div><div id="track"></div><select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select></footer>
+<main id="glossary" hidden>
+<div class="dictionary">
+<h1>DNS glossary</h1>
+<p>Follow <b>www.example.com</b> from the first question to the finished page.</p>
+<input id="termSearch" type="search" placeholder="Search terms or examples" aria-label="Search glossary">
+<div id="categories"></div>
+<div id="entries" aria-live="polite"></div>
+</div></main>
+<dialog id="info"><button id="closeInfo" data-i="close" title="Close"></button><div id="content"></div></dialog>
+<script src="art.js"></script><script src="app.js"></script><script src="glossary.js"></script></body></html>
