@@ -69,8 +69,8 @@ const names = [
 const roles = [
   "You enter a name in your browser. If the browser and operating system have no usable answer, a small DNS client called a stub resolver asks a recursive resolver.",
   "This server checks its cache, then follows referrals for you if needed. The time to live (TTL) on each record limits how long it can reuse that record.",
-  "The root zone sits at the top of DNS. Its servers point the resolver toward the right top-level domain, such as .com.",
-  "A top-level domain server knows which name servers manage each delegated domain under its suffix. It sends a referral, often with addresses called glue.",
+  "Root servers all publish the same root zone. It holds separate delegations for .com, .net, .uk and other top-level domains. A referral tells the resolver which set of servers to ask next.",
+  "Each top-level domain has a set of authoritative servers. Several machines can serve the same zone, and one operator can manage multiple zones. If a server is unavailable, the resolver can try another. The parent publishes NS records (delegation) and sends them in a reply (referral), often with server addresses called glue.",
   "This server holds the zone’s published records. It can give a definitive answer or report that the name does not exist.",
   "Once DNS supplies an address, your browser connects directly to the site. The web server sends page content back to you. DNS servers never relay that page.",
 ];
@@ -90,7 +90,7 @@ const scene = $("scene"),
     el.className = "node";
     el.title = "Click to inspect · Drag to move";
     el.onclick = () => {
-      if (!moved) show(name, roles[i]);
+      if (!moved) show(names[i], roles[i]);
     };
     scene.append(el);
     return el;
@@ -129,7 +129,7 @@ $("records").onclick = () => {
 $("sim").onclick = () =>
   show(
     "How to explore",
-    "Press Play or choose a numbered step. Click a device to inspect it, drag it to move it, or drag the background to pan. Green queries seek an address, blue replies carry DNS data and purple shows the web connection.</p><p>This is a simulation with illustrative records, no local cache and a simplified zone boundary. DNS lets a site move to a new address while people keep using the same name. Try changing the A record under Advanced settings.",
+    "Press Play or choose a numbered step. Click a device to inspect it, drag it to move it, or drag the background to pan. Green queries seek an address, blue replies carry DNS data and purple shows the web connection.</p><p>This is a simulation with illustrative records, a simplified zone boundary and no browser cache. Play again to reuse the resolver’s saved answer. Try another host in the same zone to reuse its delegation, or clear the cache to start from the root. DNS lets a site move to a new address while people keep using the same name. Try changing the A record under Advanced settings.",
   );
 $("advanced").onclick = () => {
   $("extra").hidden = !$("extra").hidden;
@@ -137,7 +137,11 @@ $("advanced").onclick = () => {
     icon($("extra").hidden ? "plus" : "minus") + "Advanced settings";
   if (!$("extra").hidden) $("extra").scrollIntoView({ block: "nearest" });
 };
+// Cache only simulated records. Deadlines use elapsed real time, independent of playback.
+const cache = new Map();
 function build() {
+  for (const [key, deadline] of cache)
+    if (deadline <= Date.now()) cache.delete(key);
   pause();
   let host = $("domain").value.trim().toLowerCase().replace(/\.$/, "");
   const valid =
@@ -153,9 +157,10 @@ function build() {
     ip.split(".").every((x) => /^\d{1,3}$/.test(x) && +x < 256);
   if (!ipValid) ip = "192.0.2.1";
   const parts = host.split("."),
-    zone = parts.slice(-2).join("."),
+    zone = parts.slice(host.endsWith(".co.uk") ? -3 : -2).join("."),
     type = $("type").value;
   suffix = "." + parts.at(-1);
+  names[3] = suffix + " TLD server";
   nodes.forEach(
     (el, i) =>
       (el.innerHTML = model(i, suffix) + "<span>" + names[i] + "</span>"),
@@ -163,7 +168,12 @@ function build() {
   const qname = ["NS", "MX", "SOA", "TXT"].includes(type) ? zone : host;
   const query = qname + " · " + type;
   const fail = $("scenario").selectedIndex,
-    hit = $("cache").checked;
+    answerKey = "answer:" + query,
+    tldKey = "ns:" + suffix,
+    zoneKey = "ns:" + zone,
+    hit = !fail && cache.has(answerKey),
+    knownZone = !fail && cache.has(zoneKey),
+    knownTld = !fail && cache.has(tldKey);
   const values = {
     A: ip,
     AAAA: "2001:db8::1",
@@ -181,8 +191,8 @@ function build() {
     : type === "CNAME" && host === zone ? "NOERROR · No CNAME at zone apex"
     : type + " " + values[type];
   steps = [];
-  function add(a, b, title, body, data, kind = 0) {
-    steps.push({ a, b, title, body, data, kind });
+  function add(a, b, title, body, data, kind = 0, save = null) {
+    steps.push({ a, b, title, body, data, kind, save });
   }
   add(
     0,
@@ -192,60 +202,38 @@ function build() {
       "Your browser needs an IP address to open " +
       host +
       ". With no local answer, your computer asks a recursive DNS resolver."
-    : "Your DNS client asks for a " + type + " record. " + types[type][1]) +
-      (hit ? " This resolver already has a valid cached answer." : ""),
+    : "Your DNS client asks for a " + type + " record. " + types[type][1]),
     query,
   );
   const absentZone = missing && qname === zone;
+  add(1, 1, hit ? "Cache hit" : "Cache miss",
+    hit ? "The resolver has a fresh record for this name and type. It can reply without asking another DNS server."
+    : knownZone ? "No answer for this question, but the resolver remembers which server manages " + zone + ". It can skip the root and TLD."
+    : knownTld ? "No answer or domain delegation, but the resolver still knows how to reach the " + suffix + " servers."
+    : "The resolver checks for a fresh answer, then for saved directions. Neither is available.",
+    hit ? result : knownZone ? "Saved delegation · " + zone : knownTld ? "Saved referral · " + suffix : "No saved records",
+    hit ? 1 : 0);
   if (!hit && !broken) {
-    add(
-      1,
-      2,
-      "Start at the root",
-      "The resolver has no cached answer or referrals. It asks a root server where to find the " +
-        suffix +
-        " name servers.",
-      suffix + " · NS",
-    );
-    add(
-      2,
-      1,
-      "Follow the first referral",
-      "The root points to the servers for " +
-        suffix +
-        ". The resolver now knows where to ask about " +
-        zone +
-        ".",
-      suffix + " → TLD name servers",
-      1,
-    );
-    add(
-      1,
-      3,
-      "Find the domain",
-      "The resolver asks the top-level domain server which servers manage " +
-        zone +
-        ".",
-      zone + " · NS",
-    );
-    if (absentZone)
-      add(
-        3,
-        1,
-        "Domain not found",
-        "The parent zone has no such domain, so there is no delegation to follow.",
-        result,
-        1,
-      );
-    else {
-      add(
-        3,
-        1,
-        "Get the delegation",
-        "The TLD returns name servers for the zone, with address information to help reach them.",
-        zone + " → ns1." + zone,
-        1,
-      );
+    if (!knownZone && !knownTld) {
+      add(1, 2, "Start at the root",
+        "Root servers share the same directory of top-level domains. The resolver reads the last label of " + host + " and asks for the servers responsible for " + suffix + ".",
+        suffix + " · NS");
+      add(2, 1, "Root referral",
+        "The root delegates each suffix to a set of name servers. This reply, called a referral, lists the servers for " + suffix + ". It gives directions, not the website address.",
+        suffix + " → TLD name servers", 1, tldKey);
+    }
+    if (!knownZone) {
+      add(1, 3, "Find the domain",
+        "Several servers can publish the same " + suffix + " zone. The resolver asks one of them which name servers manage " + zone + ".",
+        zone + " · NS");
+      if (absentZone)
+        add(3, 1, "Domain not found", "The parent has no such domain, so there is no delegation to follow.", result, 1);
+      else
+        add(3, 1, "TLD referral",
+          "Delegation means the parent assigns responsibility for " + zone + " to its own name servers. This referral gives one server’s name (NS) and its address (glue) so the resolver can reach it.",
+          zone + " → ns1." + zone + " · glue 192.0.2.53", 1, zoneKey);
+    }
+    if (!absentZone) {
       add(
         1,
         4,
@@ -261,9 +249,10 @@ function build() {
           "The authoritative server reports that this name does not exist."
         : "The authoritative server replies. " +
             types[type][1] +
-            " The resolver can cache this reply for the example TTL of 300 seconds.",
+            " The resolver saves this reply for 300 seconds.",
         result,
         1,
+        missing ? null : answerKey,
       );
     }
   }
@@ -299,7 +288,7 @@ function build() {
       5,
       0,
       "Receive the page",
-      "The web server sends HTML directly back to the browser. DNS made it possible to find the server using a name. The browser can now render the page and request more resources.",
+      "The web server sends HTML directly back to the browser. DNS made it possible to find the server using a name. Press Play again to see a cache hit, or try another name in the same zone to reuse the delegation.",
       "200 OK · text/html",
       2,
     );
@@ -380,6 +369,7 @@ function layout() {
     `<path d="${line(a, b)}" stroke="${color}" stroke-width="4"/>`;
   $("packet").style.cssText =
     "background:" + color + ";box-shadow:0 0 0 6px " + color + "40";
+  $("packet").hidden = a === b;
   route = [points[a], points[b], size];
   move();
 }
@@ -429,12 +419,31 @@ $("out").onclick = () => {
 };
 function render() {
   const s = steps[step];
+  // Commit replies once, after they reach the resolver, including manual stepping.
+  for (const reply of steps.slice(0, step)) {
+    if (!reply.save) continue;
+    const ttl = reply.save.startsWith("answer:") ? 300 : 900;
+    cache.set(reply.save, Date.now() + ttl * 1000);
+    reply.save = null;
+  }
+  const check = steps[1];
+  const badge = step === 0 ? "Cache" : step === 1 ? check.title :
+    s.a === 2 || s.title === "TLD referral" ? "Referral" :
+    s.a === 1 && s.b === 4 ? "Delegation" :
+    s.a === 1 && s.b === 0 && cache.has("answer:" + steps[0].data) ? "Cached" : "Cache";
+  nodes[1].dataset.badge = badge;
+  for (const i of [2, 3, 4]) delete nodes[i].dataset.badge;
+  if (s.a === 2) nodes[2].dataset.badge = "NS · " + suffix;
+  if (s.title === "TLD referral") nodes[3].dataset.badge = "NS + glue";
+  if (s.a === 4) nodes[4].dataset.badge = "Zone reply";
+  nodes[1].classList.toggle("checking", step === 1);
+  $("cacheState").textContent = "Automatic · " + cache.size + " saved";
   $("caption").textContent =
     step === 0 && !running && !progress ?
       "Click a device to inspect · Drag to move"
     : s.title + " · " + s.data;
   $("story").innerHTML =
-    `<div class="kicker">STEP ${String(step + 1).padStart(2, "0")} / ${String(steps.length).padStart(2, "0")}</div><h3>${s.title}</h3><p>${s.body}</p><div class="data"><b>${names[s.a]} → ${names[s.b]}</b>${s.data}</div><small>Simulated data</small>`;
+    `<div class="kicker">STEP ${String(step + 1).padStart(2, "0")} / ${String(steps.length).padStart(2, "0")}</div><h3>${s.title}</h3><p>${s.body}</p><div class="data"><b>${s.a === s.b ? "Inside the resolver" : names[s.a] + " → " + names[s.b]}</b>${s.data}</div><small>Simulated data</small>`;
   nodes.forEach((n, i) => n.classList.toggle("current", i === s.a));
   Array.from($("track").children).forEach(
     (b, j) =>
@@ -487,17 +496,26 @@ function tick(now) {
 }
 $("play").onclick = () => {
   if (running) return pause();
-  if (progress >= 1) jump(0);
+  if (progress >= 1 || (!progress && (step === 0 || step === steps.length - 1))) build();
   running = true;
   last = performance.now();
   render();
   frame = requestAnimationFrame(tick);
 };
-$("reset").onclick = () => jump(0);
+$("reset").onclick = build;
+$("clearCache").onclick = () => {
+  cache.clear();
+  build();
+};
 $("prev").onclick = () => jump(step - 1);
-$("next").onclick = () => jump(step + 1);
-for (const id of ["domain", "type", "cache", "scenario", "address"])
+$("next").onclick = () => {
+  if (step === 0) build();
+  jump(step + 1);
+};
+for (const id of ["domain", "type"])
   $(id).onchange = build;
+for (const id of ["scenario", "address"])
+  $(id).onchange = $("clearCache").onclick;
 restore();
 build();
 new ResizeObserver(layout).observe(scene);

@@ -21,7 +21,10 @@ const sections = {
     ["TLD · Top-level domain server", "A TLD is the last part of a name. Its servers keep directions to domains under it.", "The .com server points to the name servers for example.com."],
     ["Authoritative name server", "A server that publishes the official DNS records for a zone.", "It answers that www.example.com has address 192.0.2.1."],
     ["Zone and zone apex", "A zone is the part of DNS managed together. Its apex is the name at the top of that zone.", "The example.com zone can contain www.example.com. Its apex is example.com."],
-    ["Delegation and referral", "Delegation gives another server responsibility for a part of DNS. A referral tells you where to find it.", "The .com server says to ask ns1.example.com about example.com."],
+    ["Delegation", "A parent zone publishes NS records naming the servers responsible for a child zone. This arrangement exists even when nobody is asking a question.", "The root delegates .com. In the demo, .com delegates example.com to ns1.example.com."],
+    ["Referral", "When a resolver asks about a delegated name, the parent sends a reply pointing to the child’s name servers. That reply is a referral.", "A .com server replies with the name ns1.example.com. The resolver then asks that server for www.example.com."],
+    ["Who runs .com, .net and .uk?", "Each suffix has its own zone and set of authoritative servers. One operator can serve several zones. Many machines can serve the same zone, so a resolver can try another server if one fails.", "Root servers share the same list of delegations. For www.example.net the resolver follows .net. For www.example.uk it follows .uk."],
+    ["Subdomain or separate zone?", "A dot adds a level to a name. Only a delegation creates a new zone boundary. The simulator simplifies this by assuming a single handoff below the TLD.", "The example.com server can answer for api.shop.example.com itself. If shop.example.com is delegated, it returns another referral instead."],
     ["Glue record", "An address included with a referral so the resolver can reach the next server.", "To avoid a loop, .com supplies an IP for ns1.example.com along with its name."]
   ],
   Records: [
@@ -35,7 +38,7 @@ const sections = {
     ["SOA · Start of authority", "Lists a zone’s primary server, administrator contact, version number and update timers.", "When the serial number rises from 42 to 43, other servers know a newer copy exists."]
   ],
   "Cache & errors": [
-    ["Cache hit and miss", "A cache saves recent answers. A hit means an answer is still usable. A miss means the resolver must look it up.", "Turn on Resolver cache to skip the root, TLD and authoritative servers."],
+    ["Cache hit and miss", "A cache saves recent answers. A hit means an answer is still usable. A miss means the resolver must look it up.", "Finish a lookup and press Play again for a hit. Change www to mail to reuse just the delegation. Clear cache starts a fresh lookup."],
     ["TTL · Time to live", "How long a DNS record can normally stay in a cache before it needs refreshing.", "A TTL of 300 seconds lets the resolver reuse the answer for five minutes."],
     ["NXDOMAIN · Nonexistent domain", "The requested name does not exist in DNS.", "You ask for missing.example.com and the server reports there is no such name."],
     ["NOERROR with no data", "The lookup succeeded, but the requested record type is absent.", "A name has an A record but no AAAA record. An IPv6 lookup returns no address."],

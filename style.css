@@ -36,3 +36,10 @@ nav button{padding:0 2px;font-size:13px;gap:5px}
 #lookupName{width:100%;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#f8fafb;font:inherit;color:inherit}
 #lookupGuide .cards{margin-bottom:16px}
 #lookupGuide p{line-height:1.55}
+#cacheState{display:block;margin-top:4px;font-size:12px;color:#58616a}
+#clearCache{border:1px solid var(--line);padding:7px 10px;border-radius:8px;font-size:13px}
+.node[data-badge]::after{content:attr(data-badge);position:absolute;top:0;white-space:nowrap;background:#e6efff;color:#244b92;border:1px solid #adc8ff;border-radius:12px;padding:3px 8px;font-size:clamp(10px,1vw,13px);font-weight:600}
+.node.checking::after{background:#dbffad;color:#244417;border-color:#93cc46}
+@media(prefers-reduced-motion:no-preference){.checking::after{animation:cachePulse 1.3s infinite}}
+@keyframes cachePulse{50%{box-shadow:0 0 0 6px #93cc4640}}
+#packet[hidden]{display:none}

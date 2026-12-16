@@ -9,11 +9,11 @@
 <aside><section><h2 data-i="settings">Lookup settings</h2>
 <label for="domain">Domain name</label><div class="field" data-i="globe"><input id="domain" value="www.example.com" spellcheck="false"></div>
 <label for="type">Record type</label><select id="type"></select>
-<div class="row"><label for="cache">Resolver cache <small>Use a saved answer</small></label><input type="checkbox" id="cache"></div>
+<div class="row"><div>Resolver cache<small id="cacheState" aria-live="polite">Automatic</small></div><button id="clearCache">Clear cache</button></div>
 <button id="advanced" data-i="plus">Advanced settings</button>
 <div hidden id="extra"><label for="scenario">Server response</label><select id="scenario"><option>Normal</option><option>Domain missing (NXDOMAIN)</option><option>Resolver failure (SERVFAIL)</option></select><label for="address">A record address</label><input id="address" value="192.0.2.1"></div>
 </section><section id="story" aria-live="polite"></section></aside></main>
-<footer><div class="controls"><button id="reset" title="Restart" data-i="reset"></button><button id="prev" title="Previous step" data-i="prev"></button><button id="play" title="Play"></button><button id="next" title="Next step" data-i="next"></button></div><div id="track"></div><select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select></footer>
+<footer><div class="controls"><button id="reset" title="New lookup · keep cache" data-i="reset"></button><button id="prev" title="Previous step" data-i="prev"></button><button id="play" title="Play"></button><button id="next" title="Next step" data-i="next"></button></div><div id="track"></div><select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select></footer>
 <main id="glossary" hidden>
 <div class="dictionary">
 <h1>DNS glossary</h1>
