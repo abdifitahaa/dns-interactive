@@ -25,12 +25,18 @@
 <label for="lookupName">Choose a name to trace</label>
 <select id="lookupName"></select>
 <p id="levels" aria-live="polite"></p>
-<p>With empty caches, your resolver follows these three steps. The addresses here are examples for the demo.</p>
+<p>Before the lookup, the root lists the servers responsible for .com, and .com lists the servers responsible for example.com. Each assignment is a <strong>delegation</strong>. During the lookup, a reply telling the resolver where to ask next is a <strong>referral</strong>. Follow two referrals and one answer below. The example.com records are simulated.</p>
 <div class="cards">
-<article><h3>1 · Root (.)</h3><p>Which servers handle .com? The root keeps the names of the servers for each top-level domain.</p><div><b>Referral</b>Ask a .com name server.</div></article>
-<article><h3>2 · TLD (.com)</h3><p>Who manages example.com? The .com servers keep its delegation, a set of name server records called NS records.</p><div><b>Referral</b>Ask a name server for example.com.</div></article>
+<article><h3>1 · Root (.)</h3><p>Which servers handle .com? The root keeps the names of the servers for each top-level domain.</p><div><b>Referral</b>Choose one of 13 .com servers, such as a.gtld-servers.net.</div></article>
+<article><h3>2 · TLD (.com)</h3><p>Who manages example.com? The .com servers keep its delegation, a set of name server records called NS records.</p><div><b>Referral</b>Ask ns1.example.com for the selected name.</div></article>
 <article><h3>3 · Authoritative (example.com)</h3><p>This server publishes the names and records in its zone. An A record gives an IPv4 address. An AAAA record gives an IPv6 address.</p><div aria-live="polite"><b>Answer from the zone</b><span id="lookupAnswer"></span></div></article>
 </div>
+<details id="serverList">
+<summary>Which 13 name servers serve .com?</summary>
+<p>Verisign operates all 13. Each serves the entire .com zone, so the resolver can try another if one fails. These names also serve .net. Each name can represent many machines.</p>
+<ul><li>a.gtld-servers.net</li><li>b.gtld-servers.net</li><li>c.gtld-servers.net</li><li>d.gtld-servers.net</li><li>e.gtld-servers.net</li><li>f.gtld-servers.net</li><li>g.gtld-servers.net</li><li>h.gtld-servers.net</li><li>i.gtld-servers.net</li><li>j.gtld-servers.net</li><li>k.gtld-servers.net</li><li>l.gtld-servers.net</li><li>m.gtld-servers.net</li></ul>
+<a href="https://www.iana.org/domains/root/db/com.html" target="_blank" rel="noopener">Check IANA’s .com listing ↗</a>
+</details>
 <p><strong>Whose IP is it?</strong> Root and TLD servers are authoritative for their own zones. They may include IP addresses called glue to help reach the next name server. The website’s IP comes from its own address record. If the name is an alias (CNAME), the resolver follows it to find that record.</p>
 <p><strong>Who replies to you?</strong> The recursive resolver returns the result and caches records and referrals for their time to live (TTL). Your browser and operating system can also cache answers. If only the website address expires, the resolver can reuse a valid delegation and go straight to the authoritative server.</p>
 </div>

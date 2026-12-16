@@ -21,9 +21,10 @@ const sections = {
     ["TLD · Top-level domain server", "A TLD is the last part of a name. Its servers keep directions to domains under it.", "The .com server points to the name servers for example.com."],
     ["Authoritative name server", "A server that publishes the official DNS records for a zone.", "It answers that www.example.com has address 192.0.2.1."],
     ["Zone and zone apex", "A zone is the part of DNS managed together. Its apex is the name at the top of that zone.", "The example.com zone can contain www.example.com. Its apex is example.com."],
-    ["Delegation", "A parent zone publishes NS records naming the servers responsible for a child zone. This arrangement exists even when nobody is asking a question.", "The root delegates .com. In the demo, .com delegates example.com to ns1.example.com."],
-    ["Referral", "When a resolver asks about a delegated name, the parent sends a reply pointing to the child’s name servers. That reply is a referral.", "A .com server replies with the name ns1.example.com. The resolver then asks that server for www.example.com."],
-    ["Who runs .com, .net and .uk?", "Each suffix has its own zone and set of authoritative servers. One operator can serve several zones. Many machines can serve the same zone, so a resolver can try another server if one fails.", "Root servers share the same list of delegations. For www.example.net the resolver follows .net. For www.example.uk it follows .uk."],
+    ["Delegation · Who is responsible?", "Before anyone visits a site, the parent publishes NS records naming the servers in charge of the child zone. This lets the child’s administrator manage its own records.", "In the demo, .com lists ns1.example.com for example.com. The administrator can change the IP for www.example.com without asking Verisign to edit .com."],
+    ["Referral · Who should I ask next?", "During a lookup, the parent reads its delegation and sends the resolver a list of name servers to try. The resolver chooses one and asks it directly.", "The root points to the .com servers. One .com server points to ns1.example.com. Those are two referrals. The demo’s final reply, www.example.com → 192.0.2.1, is an authoritative answer."],
+    ["Who runs .com, .net and .uk?", "Verisign operates .com and .net. Both zones use the same 13 name server identities. Nominet UK operates .uk with 8 listed identities. Each zone has its own delegations.", "For www.example.net, follow .net. For www.example.uk, follow .uk. Compare the official IANA listings below.", ["com", "net", "uk"]],
+    ["Do all 13 servers know about example.com?", "Yes. Each serves the whole .com zone. Updates can take a little time to reach every copy. A single server name can represent many physical machines.", "The resolver can ask a.gtld-servers.net about any delegated .com domain. If that server is unavailable, it can try another. The letters do not divide domains alphabetically."],
     ["Subdomain or separate zone?", "A dot adds a level to a name. Only a delegation creates a new zone boundary. The simulator simplifies this by assuming a single handoff below the TLD.", "The example.com server can answer for api.shop.example.com itself. If shop.example.com is delegated, it returns another referral instead."],
     ["Glue record", "An address included with a referral so the resolver can reach the next server.", "To avoid a loop, .com supplies an IP for ns1.example.com along with its name."]
   ],
@@ -75,8 +76,9 @@ function listTerms() {
     const matches = terms.filter(row => row.join(" ").toLowerCase().includes(search));
     if (!matches.length) continue;
     const section = document.createElement("section");
-    section.innerHTML = '<h2>'+group+'</h2><div class="cards">'+matches.map(([term, definition, example]) =>
-      `<article><h3>${term}</h3><p>${definition}</p><div><b>Example</b> ${example}</div></article>`
+    section.innerHTML = '<h2>'+group+'</h2><div class="cards">'+matches.map(([term, definition, example, zones]) =>
+      `<article><h3>${term}</h3><p>${definition}</p><div><b>Example</b> ${example}${zones ? '<span class="registryLinks">' +
+        zones.map(zone => `<a href="https://www.iana.org/domains/root/db/${zone}.html" target="_blank" rel="noopener">.${zone} ↗</a>`).join("") + '</span>' : ""}</div></article>`
     ).join("")+'</div>';
     $("entries").append(section);
   }

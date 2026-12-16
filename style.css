@@ -43,3 +43,8 @@ nav button{padding:0 2px;font-size:13px;gap:5px}
 @media(prefers-reduced-motion:no-preference){.checking::after{animation:cachePulse 1.3s infinite}}
 @keyframes cachePulse{50%{box-shadow:0 0 0 6px #93cc4640}}
 #packet[hidden]{display:none}
+#serverList{background:#f3faea;padding:14px;border-radius:10px}
+#serverList summary{cursor:pointer;font-weight:600}
+#serverList ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px;padding:0;list-style:none;font-family:monospace}
+.registryLinks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.dictionary a{color:#275b16;text-decoration:underline;width:fit-content}
