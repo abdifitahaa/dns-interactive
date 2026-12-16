@@ -1,5 +1,11 @@
 const sections = {
+  "Your resolver": [
+    ["How your computer chooses DNS", "Your device usually learns DNS server addresses from the network through DHCP or IPv6 router advertisements. Manual settings or a VPN can override them, sometimes only for specific domains.", "On home Wi-Fi you might ask your router. A work VPN might send only company names to a private resolver."],
+    ["Check your Mac", "Run scutil --dns in Terminal. Look for nameserver under the default resolver and check for domain-specific entries. You can also open System Settings → Network → Wi-Fi → Details → DNS.", "If you see 192.168.0.1, that is your first DNS hop. Check the router’s Internet or WAN DNS settings to see where it forwards queries."],
+    ["Google Public DNS and Chrome", "Google Public DNS offers 8.8.8.8 and 8.8.4.4. Using Google Search or Chrome alone tells you nothing about which DNS provider handles a lookup.", "In Chrome settings, search for Use secure DNS. A custom provider can handle browser queries independently of your Mac’s default."]
+  ],
   Basics: [
+    ["Second-level domain and subdomains", "Count labels from the right, starting just below the root. In example.com, com is the top-level domain and example is the second-level label.", "shop.example.com is a subdomain. api.shop.example.com is one level deeper. Both can share the example.com zone unless a child zone is delegated."],
     ["DNS · Domain Name System", "A shared directory that lets people use names and computers find addresses.", "A site can move to a new address while your bookmark stays www.example.com."],
     ["Domain name", "A name in the DNS directory. Read its parts from right to left, from broad to specific.", "In www.example.com, start with com, then example, then www."],
     ["Hostname", "A name used to reach a particular computer or service.", "www.example.com serves the website. mail.example.com handles mail."],
@@ -43,9 +49,23 @@ const sections = {
   ]
 };
 
+const demoNames = ["www.example.com", "example.com", "mail.example.com", "shop.example.com", "api.shop.example.com"];
+const namePicker = $("lookupName");
+for (const name of demoNames) namePicker.add(new Option(name, name));
+function traceName() {
+  const labels = ["top level", "second level", "third level", "fourth level"];
+  const path = namePicker.value.split(".").reverse().map((part, i) => part + " (" + labels[i] + ")");
+  $("levels").textContent = "Read right to left. The final dot represents the root and is usually hidden. " +
+    namePicker.value + ".  →  root (.) → " + path.join(" → ");
+  $("lookupAnswer").textContent = namePicker.value + " → 192.0.2." + (namePicker.selectedIndex + 1);
+}
+namePicker.onchange = traceName;
+traceName();
+
 let category = "All";
 function listTerms() {
   const search = $("termSearch").value.trim().toLowerCase();
+  $("lookupGuide").hidden = !!search || !["All", "Servers"].includes(category);
   $("entries").replaceChildren();
   for (const [group, terms] of Object.entries(sections)) {
     if (category !== "All" && category !== group) continue;

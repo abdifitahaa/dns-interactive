@@ -31,3 +31,8 @@ nav button{padding:0 2px;font-size:13px;gap:5px}
 .dictionary{padding:22px 14px}
 }
 @media(max-width:370px){nav svg{display:none}}
+#lookupGuide{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:28px;overflow-wrap:anywhere}
+#lookupGuide label{display:block;margin:16px 0 6px}
+#lookupName{width:100%;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#f8fafb;font:inherit;color:inherit}
+#lookupGuide .cards{margin-bottom:16px}
+#lookupGuide p{line-height:1.55}
